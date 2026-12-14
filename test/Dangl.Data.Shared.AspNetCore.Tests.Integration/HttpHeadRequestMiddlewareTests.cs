@@ -26,10 +26,10 @@ namespace Dangl.Data.Shared.AspNetCore.Tests.Integration
         public async Task HttpHeadRequestReturnsEmptyBody()
         {
             await MakeRequest();
-            var responseStream = await _response.Content.ReadAsStreamAsync();
+            var responseStream = await _response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken);
             // Stream.Length is not supported in .NET Core 3.0 TestHost
             var memStream = new System.IO.MemoryStream();
-            await responseStream.CopyToAsync(memStream);
+            await responseStream.CopyToAsync(memStream, TestContext.Current.CancellationToken);
             Assert.Equal(0, memStream.Length);
         }
 
@@ -39,7 +39,7 @@ namespace Dangl.Data.Shared.AspNetCore.Tests.Integration
             _sendHttpHead = false;
             await MakeRequest();
             Assert.True(_response.IsSuccessStatusCode);
-            Assert.NotEqual(0, (await _response.Content.ReadAsStreamAsync()).Length);
+            Assert.NotEqual(0, (await _response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken)).Length);
         }
 
         private async Task MakeRequest()

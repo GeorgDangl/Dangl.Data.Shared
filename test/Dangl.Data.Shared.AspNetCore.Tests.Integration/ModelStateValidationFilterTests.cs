@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Dangl.Data.Shared.AspNetCore.Tests.Integration
 {
-    public class ModelStateValidationFilterTests
+    public static class ModelStateValidationFilterTests
     {
         public class Model : TestServerModelPostBase<ModelWithoutRequirement>
         {
