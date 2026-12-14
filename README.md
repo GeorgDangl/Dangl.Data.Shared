@@ -155,8 +155,14 @@ app.UseEndpoints(endpoints => {
 ## CompressedRequestMiddleware
 
 This middleware supports clients that send their requests either `gzip` or `deflate` compressed. This can be used when endpoints
-expect big upload sizes to save on transfer time.  
-This should be called before other calls, like this:
+expect big upload sizes to save on transfer time.
+
+The middleware limits the decompressed bytes as the application reads the body. It uses ASP.NET Core's per-request
+body size limit, or 30,000,000 bytes if the server doesn't provide a limit or the limit is disabled. The server's
+own limit on the compressed body is unchanged. Before the response starts, the middleware returns HTTP 413 when
+a read exceeds the decompressed limit, or HTTP 400 when the decoder reports invalid compressed data.
+
+Register the middleware before components that read the request body, for example:
 
     public void Configure(IApplicationBuilder app, IHostingEnvironment env, ILoggerFactory loggerFactory)
     {
@@ -264,3 +270,16 @@ themselves are signed, the outputs should work as-is.
 The key file to create the strong name is adjacent to the `csproj` file in the root of the source project. Please note that this does not increase
 security or provide tamper-proof binaries, as the key is available in the source code per 
 [Microsoft guidelines](https://msdn.microsoft.com/en-us/library/wd40t7ad(v=vs.110).aspx)
+
+
+## Build and Markdown documentation
+
+Build automation uses [Fallout](https://github.com/GeorgDangl/Fallout) with the .NET 11 SDK. The bootstrap scripts use `.fallout` configuration and install .NET 11 when a compatible SDK is unavailable. Install the .NET 10 and .NET 11 ASP.NET Core runtimes to run the full test matrix.
+
+All three test projects target `net11.0` and `net10.0`, using xUnit.v3 with Microsoft.Testing.Platform. The older .NET and .NET Framework test targets have been retired; the library package target frameworks are unchanged. Run `./build.sh Test` (or `.\build.ps1 Test` on Windows) to build and test both frameworks. `Coverage` additionally collects coverage with `coverlet.MTP`. Both targets produce merged xUnit results at `output/testresults.xml`; `Coverage` also produces `output/Cobertura.xml` for Jenkins.
+
+`BuildDocumentation` generates the HTML site in `output/docs` and native DocFX Markdown API documentation, articles and assets in `output/docs-markdown`, with an adjacent ZIP archive. Start at `index.md`; API reference directories follow the HTML documentation's project scopes.
+
+`TestMarkdownDocumentation` checks native API preservation, archive layout, article links, resource globs, exclusions and missing entry-point errors without publishing.
+
+`UploadDocumentation` uses `Dangl.Fallout.WebDocu` to upload the Markdown archive after HTML for the same explicit version. Existing API keys, branch gates, downloadable assets and version-conflict policies are preserved. Markdown documentation is available to AI agents through the DanglDocu MCP server.

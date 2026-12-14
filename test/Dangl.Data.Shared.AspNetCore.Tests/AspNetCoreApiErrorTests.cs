@@ -14,7 +14,7 @@ namespace Dangl.Data.Shared.AspNetCore.Tests
         public void SetsSingleStringAsErrorMessage()
         {
             var apiError = new AspNetCoreApiError("Fatal Error");
-            Assert.Equal(1, apiError.Errors.Count);
+            Assert.Single(apiError.Errors);
             Assert.Equal("Message", apiError.Errors.First().Key);
             Assert.Single(apiError.Errors.First().Value);
             Assert.Equal("Fatal Error", apiError.Errors.First().Value[0]);
@@ -120,7 +120,7 @@ namespace Dangl.Data.Shared.AspNetCore.Tests
         public void UnknownErrorOnEmptyFlatDictionary()
         {
             var apiError = new AspNetCoreApiError(new Dictionary<string, string>());
-            Assert.Equal(1, apiError.Errors.Count);
+            Assert.Single(apiError.Errors);
             Assert.Equal("Message", apiError.Errors.First().Key);
             Assert.Single(apiError.Errors.First().Value);
             Assert.Equal("Unknown Error", apiError.Errors.First().Value[0]);
@@ -130,7 +130,7 @@ namespace Dangl.Data.Shared.AspNetCore.Tests
         public void UnknownErrorOnEmptyDictionary()
         {
             var apiError = new AspNetCoreApiError(new Dictionary<string, string[]>());
-            Assert.Equal(1, apiError.Errors.Count);
+            Assert.Single(apiError.Errors);
             Assert.Equal("Message", apiError.Errors.First().Key);
             Assert.Single(apiError.Errors.First().Value);
             Assert.Equal("Unknown Error", apiError.Errors.First().Value[0]);
@@ -140,7 +140,7 @@ namespace Dangl.Data.Shared.AspNetCore.Tests
         public void UnknownErrorOnEmptyIdentityErrors()
         {
             var apiError = new AspNetCoreApiError(new List<IdentityError>());
-            Assert.Equal(1, apiError.Errors.Count);
+            Assert.Single(apiError.Errors);
             Assert.Equal("Message", apiError.Errors.First().Key);
             Assert.Single(apiError.Errors.First().Value);
             Assert.Equal("Unknown Error", apiError.Errors.First().Value[0]);
@@ -150,7 +150,7 @@ namespace Dangl.Data.Shared.AspNetCore.Tests
         public void UnknownErrorOnEmptyModelStateDictionary()
         {
             var apiError = new AspNetCoreApiError(new ModelStateDictionary());
-            Assert.Equal(1, apiError.Errors.Count);
+            Assert.Single(apiError.Errors);
             Assert.Equal("Message", apiError.Errors.First().Key);
             Assert.Single(apiError.Errors.First().Value);
             Assert.Equal("Unknown Error", apiError.Errors.First().Value[0]);

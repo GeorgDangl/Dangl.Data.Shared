@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Dangl.Data.Shared.AspNetCore.Tests.Integration
 {
-    public class ModelStateValidationFilterTests
+    public static class ModelStateValidationFilterTests
     {
         public class Model : TestServerModelPostBase<ModelWithoutRequirement>
         {
@@ -52,7 +52,7 @@ namespace Dangl.Data.Shared.AspNetCore.Tests.Integration
                 await SendJsonRequest(model);
                 Assert.False(_response.IsSuccessStatusCode);
 
-                Assert.Single(_responseApiError.Errors.Where(e => e.Key == nameof(ModelWithRequirement.Value)));
+                Assert.Single(_responseApiError.Errors, e => e.Key == nameof(ModelWithRequirement.Value));
             }
         }
     }

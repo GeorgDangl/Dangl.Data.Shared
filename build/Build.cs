@@ -1,17 +1,16 @@
-using Nuke.Common;
-using Nuke.Common.Git;
-using Nuke.Common.IO;
-using Nuke.Common.ProjectModel;
-using Nuke.Common.Tooling;
-using Nuke.Common.Tools.AzureKeyVault;
-using Nuke.Common.Tools.Coverlet;
-using Nuke.Common.Tools.DotNet;
-using Nuke.Common.Tools.GitVersion;
-using Nuke.Common.Tools.ReportGenerator;
-using Nuke.Common.Utilities;
-using Nuke.Common.Utilities.Collections;
-using Nuke.GitHub;
-using Nuke.WebDocu;
+using Fallout.Common;
+using Fallout.Common.Git;
+using Fallout.Common.IO;
+using Fallout.Common.ProjectModel;
+using Fallout.Common.Tooling;
+using Fallout.Common.Tools.AzureKeyVault;
+using Fallout.Common.Tools.DotNet;
+using Fallout.Common.Tools.GitVersion;
+using Fallout.Common.Tools.ReportGenerator;
+using Fallout.Common.Utilities;
+using Fallout.Common.Utilities.Collections;
+using Fallout.GitHub;
+using Fallout.WebDocu;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -19,16 +18,15 @@ using System.IO;
 using System.Linq;
 using System.Xml.Linq;
 using System.Xml.XPath;
-using static Nuke.Common.ChangeLog.ChangelogTasks;
-using static Nuke.Common.IO.FileSystemTasks;
-using static Nuke.Common.IO.XmlTasks;
-using static Nuke.Common.Tools.DotNet.DotNetTasks;
-using static Nuke.Common.Tools.ReportGenerator.ReportGeneratorTasks;
-using static Nuke.GitHub.ChangeLogExtensions;
-using static Nuke.GitHub.GitHubTasks;
-using static Nuke.WebDocu.WebDocuTasks;
+using static Fallout.Common.ChangeLog.ChangelogTasks;
+using static Fallout.Common.IO.XmlTasks;
+using static Fallout.Common.Tools.DotNet.DotNetTasks;
+using static Fallout.Common.Tools.ReportGenerator.ReportGeneratorTasks;
+using static Fallout.GitHub.ChangeLogExtensions;
+using static Fallout.GitHub.GitHubTasks;
+using static Fallout.WebDocu.WebDocuTasks;
 
-class Build : NukeBuild
+class Build : FalloutBuild
 {
     // Console application entry. Also defines the default target.
     public static int Main() => Execute<Build>(x => x.Compile);
@@ -44,7 +42,7 @@ class Build : NukeBuild
     [Parameter] readonly string KeyVaultClientId;
     [Parameter] readonly string KeyVaultClientSecret;
     [Parameter] readonly string KeyVaultTenantId;
-    [GitVersion(Framework = "netcoreapp3.1")] readonly GitVersion GitVersion;
+    [GitVersion(Framework = "net6.0")] readonly GitVersion GitVersion;
     [GitRepository] readonly GitRepository GitRepository;
 
     [AzureKeyVaultSecret] string DanglPublicFeedSource;
@@ -114,20 +112,18 @@ class Build : NukeBuild
         .Executes(() =>
         {
             var testProjects = (SolutionDirectory / "test").GlobFiles("**/*.csproj");
-            var testRun = 1;
-
             try
             {
                 DotNetTest(x => x
-                    .AddProcessAdditionalArguments("/nodeReuse:false")
+                    .SetConfiguration(Configuration)
                     .SetNoBuild(true)
-                    .SetTestAdapterPath(".")
                     .CombineWith(cc => testProjects
                         .SelectMany(testProject => GetTestFrameworksForProjectFile(testProject)
                             .Select(targetFramework => cc
+                                .SetProjectFile(testProject)
                                 .SetFramework(targetFramework)
                                 .SetProcessWorkingDirectory(Path.GetDirectoryName(testProject))
-                                .SetLoggers($"xunit;LogFilePath={OutputDirectory / $"{testRun++}_testresults-{targetFramework}.xml"}")))),
+                                .AddProcessAdditionalArguments($"-- --report-spekt-xunit --report-spekt-xunit-filename \"{OutputDirectory / $"{Path.GetFileNameWithoutExtension(testProject)}_testresults-{targetFramework}.xml"}\"")))),
                                 degreeOfParallelism: Environment.ProcessorCount);
             }
             finally
@@ -152,54 +148,36 @@ class Build : NukeBuild
         {
             var testProjects = (SolutionDirectory / "test").GlobFiles("**/*.csproj").ToList();
 
-            var hasFailedTests = false;
             try
             {
                 DotNetTest(c => c
+                    .SetConfiguration(Configuration)
                     .EnableNoBuild()
-                    .SetTestAdapterPath(".")
                     .CombineWith(cc => testProjects
                         .SelectMany(testProject =>
                         {
-                            var projectDirectory = Path.GetDirectoryName(testProject);
                             var projectName = Path.GetFileNameWithoutExtension(testProject);
                             var targetFrameworks = GetTestFrameworksForProjectFile(testProject);
                             return targetFrameworks.Select(targetFramework => cc
-                                // Coverage data is only collected for .NET Core or .NET 5 and newer
-                                .When(!targetFramework.StartsWith("net4"), ccc => ccc
-                                    .EnableCollectCoverage()
-                                    .SetCoverletOutputFormat(CoverletOutputFormat.cobertura)
-                                    .SetCoverletOutput($"{OutputDirectory / projectName}_coverage.xml")
-                                    .AddProcessAdditionalArguments($"/p:Include=[Dangl.Data.Shared*]*")
-                                    .AddProcessAdditionalArguments($"/p:ExcludeByAttribute=\\\"Obsolete,GeneratedCodeAttribute,CompilerGeneratedAttribute\\\"")
-                                    // This is required for the .NET Framework tests, otherwise strong named assemblies would not be correctly
-                                    // found since Coverlet changes them in order to be able to generate a coverage result
-                                    .AddProcessAdditionalArguments("-- RunConfiguration.DisableAppDomain=true"))
                                 .SetProjectFile(testProject)
                                 .SetFramework(targetFramework)
-                                .SetLoggers($"xunit;LogFilePath={OutputDirectory / projectName}_testresults-{targetFramework}.xml"));
+                                .SetResultsDirectory(OutputDirectory / projectName / targetFramework)
+                                .AddProcessAdditionalArguments("--coverlet --coverlet-output-format cobertura --coverlet-include [Dangl.Data.Shared*]* --coverlet-exclude-by-attribute Obsolete,GeneratedCodeAttribute,CompilerGeneratedAttribute")
+                                .AddProcessAdditionalArguments($"-- --report-spekt-xunit --report-spekt-xunit-filename \"{OutputDirectory / $"{projectName}_testresults-{targetFramework}.xml"}\""));
                         })),
                             degreeOfParallelism: Environment.ProcessorCount,
                             completeOnFailure: true);
             }
-            catch
+            finally
             {
-                hasFailedTests = true;
-            }
+                PrependFrameworkToTestresults();
 
-            PrependFrameworkToTestresults();
-
-            // Merge coverage reports, otherwise they might not be completely
-            // picked up by Jenkins
-            ReportGenerator(c => c
-                .SetFramework("net6.0")
-                .SetReports(OutputDirectory / "*_coverage*.xml")
-                .SetTargetDirectory(OutputDirectory)
-                .SetReportTypes(ReportTypes.Cobertura));
-
-            if (hasFailedTests)
-            {
-                Assert.Fail("Some tests have failed");
+                // Jenkins consumes a single coverage report for all projects and frameworks.
+                ReportGenerator(c => c
+                    .SetFramework("net10.0")
+                    .SetReports(OutputDirectory / "**/*cobertura*.xml")
+                    .SetTargetDirectory(OutputDirectory)
+                    .SetReportTypes(ReportTypes.Cobertura));
             }
         });
 
@@ -240,9 +218,12 @@ class Build : NukeBuild
         .DependsOn(Restore)
         .Executes(() =>
         {
-            var docFxPath = NuGetToolPathResolver.GetPackageExecutable("docfx", "tools/net8.0/any/docfx.dll");
+            var docFxPath = NuGetToolPathResolver.GetPackageExecutable("docfx", "tools/net10.0/any/docfx.dll");
             DotNet($"{docFxPath} metadata {DocFxFile}");
         });
+
+    Target TestMarkdownDocumentation => _ => _
+        .Executes(() => MarkdownDocumentationTests.Run(OutputDirectory / "markdown-tests"));
 
     Target BuildDocumentation => _ => _
         .DependsOn(Clean)
@@ -257,12 +238,14 @@ class Build : NukeBuild
 
             File.Copy(SolutionDirectory / "README.md", SolutionDirectory / "index.md");
 
-            var docFxPath = NuGetToolPathResolver.GetPackageExecutable("docfx", "tools/net8.0/any/docfx.dll");
+            var docFxPath = NuGetToolPathResolver.GetPackageExecutable("docfx", "tools/net10.0/any/docfx.dll");
             DotNet($"{docFxPath} {DocFxFile}");
+            MarkdownDocumentation.Create(DocFxFile, OutputDirectory / "docs-markdown");
 
             File.Delete(SolutionDirectory / "index.md");
             Directory.Delete(SolutionDirectory / "shared", true);
             Directory.Delete(SolutionDirectory / "shared-aspnetcore", true);
+
         });
 
     Target UploadDocumentation => _ => _
@@ -279,7 +262,8 @@ class Build : NukeBuild
                 .SetDocuBaseUrl(DocuBaseUrl)
                 .SetDocuApiKey(DocuApiKey)
                 .SetMarkdownChangelog(changeLog)
-                .SetSourceDirectory(OutputDirectory)
+                .SetMarkdownPackagePath(OutputDirectory / "docs-markdown.zip")
+                .SetSourceDirectory(OutputDirectory / "docs")
                 .SetVersion(GitVersion.NuGetVersion)
             );
         });
@@ -314,6 +298,7 @@ class Build : NukeBuild
     private void PrependFrameworkToTestresults()
     {
         var testResults = OutputDirectory.GlobFiles("*testresults*.xml").ToList();
+        Assert.NotEmpty(testResults, "No xUnit test result files were generated.");
         foreach (var testResultFile in testResults)
         {
             var frameworkName = GetFrameworkNameFromFilename(testResultFile);

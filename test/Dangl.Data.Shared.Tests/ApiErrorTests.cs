@@ -14,7 +14,7 @@ namespace Dangl.Data.Shared.Tests
             public void SetsSingleStringAsErrorMessage()
             {
                 var apiError = new ApiError("Fatal Error");
-                Assert.Equal(1, apiError.Errors.Count);
+                Assert.Single(apiError.Errors);
                 Assert.Equal("Message", apiError.Errors.First().Key);
                 Assert.Single(apiError.Errors.First().Value);
                 Assert.Equal("Fatal Error", apiError.Errors.First().Value[0]);
@@ -74,7 +74,7 @@ namespace Dangl.Data.Shared.Tests
             public void UnknownErrorOnEmptyFlatDictionary()
             {
                 var apiError = new ApiError(new Dictionary<string, string>());
-                Assert.Equal(1, apiError.Errors.Count);
+                Assert.Single(apiError.Errors);
                 Assert.Equal("Message", apiError.Errors.First().Key);
                 Assert.Single(apiError.Errors.First().Value);
                 Assert.Equal("Unknown Error", apiError.Errors.First().Value[0]);
@@ -84,7 +84,7 @@ namespace Dangl.Data.Shared.Tests
             public void UnknownErrorOnEmptyDictionary()
             {
                 var apiError = new ApiError(new Dictionary<string, string[]>());
-                Assert.Equal(1, apiError.Errors.Count);
+                Assert.Single(apiError.Errors);
                 Assert.Equal("Message", apiError.Errors.First().Key);
                 Assert.Single(apiError.Errors.First().Value);
                 Assert.Equal("Unknown Error", apiError.Errors.First().Value[0]);
@@ -146,7 +146,7 @@ namespace Dangl.Data.Shared.Tests
             public void SetsSingleStringAsErrorMessage()
             {
                 var apiError = new ApiError<int>("Fatal Error", 0);
-                Assert.Equal(1, apiError.Errors.Count);
+                Assert.Single(apiError.Errors);
                 Assert.Equal("Message", apiError.Errors.First().Key);
                 Assert.Single(apiError.Errors.First().Value);
                 Assert.Equal("Fatal Error", apiError.Errors.First().Value[0]);
@@ -206,7 +206,7 @@ namespace Dangl.Data.Shared.Tests
             public void UnknownErrorOnEmptyFlatDictionary()
             {
                 var apiError = new ApiError<int>(new Dictionary<string, string>(), 0);
-                Assert.Equal(1, apiError.Errors.Count);
+                Assert.Single(apiError.Errors);
                 Assert.Equal("Message", apiError.Errors.First().Key);
                 Assert.Single(apiError.Errors.First().Value);
                 Assert.Equal("Unknown Error", apiError.Errors.First().Value[0]);
@@ -216,7 +216,7 @@ namespace Dangl.Data.Shared.Tests
             public void UnknownErrorOnEmptyDictionary()
             {
                 var apiError = new ApiError<int>(new Dictionary<string, string[]>(), 0);
-                Assert.Equal(1, apiError.Errors.Count);
+                Assert.Single(apiError.Errors);
                 Assert.Equal("Message", apiError.Errors.First().Key);
                 Assert.Single(apiError.Errors.First().Value);
                 Assert.Equal("Unknown Error", apiError.Errors.First().Value[0]);

@@ -49,7 +49,7 @@ namespace Dangl.Data.Shared.AspNetCore.Tests
             Assert.IsType<AspNetCoreApiError>(result.Value);
             var apiError = result.Value as AspNetCoreApiError;
             Assert.NotNull(apiError);
-            Assert.Equal(1, apiError.Errors.Count);
+            Assert.Single(apiError.Errors);
             Assert.Contains(apiError.Errors, e => e.Key == "Name");
             Assert.Contains(apiError.Errors, e => e.Value.Contains("Name property is required"));
         }
