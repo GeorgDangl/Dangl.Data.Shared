@@ -155,8 +155,14 @@ app.UseEndpoints(endpoints => {
 ## CompressedRequestMiddleware
 
 This middleware supports clients that send their requests either `gzip` or `deflate` compressed. This can be used when endpoints
-expect big upload sizes to save on transfer time.  
-This should be called before other calls, like this:
+expect big upload sizes to save on transfer time.
+
+The middleware limits the decompressed bytes as the application reads the body. It uses ASP.NET Core's per-request
+body size limit, or 30,000,000 bytes if the server doesn't provide a limit or the limit is disabled. The server's
+own limit on the compressed body is unchanged. Before the response starts, the middleware returns HTTP 413 when
+a read exceeds the decompressed limit, or HTTP 400 when the decoder reports invalid compressed data.
+
+Register the middleware before components that read the request body, for example:
 
     public void Configure(IApplicationBuilder app, IHostingEnvironment env, ILoggerFactory loggerFactory)
     {
