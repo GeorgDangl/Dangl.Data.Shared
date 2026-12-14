@@ -2,6 +2,9 @@
 
 All notable changes to **Dangl.Data.Shared** are documented here.
 
+## v2.5.4:
+- Updated the supported frameworks for **Dangl.Data.Shared.AspNetCore** to include `net10.0` and `net11.0`, while dropping support for `net8.0` and `net9.0`
+
 ## v2.5.3:
 - `CompressedRequestMiddleware` now enforces a decompressed request size limit for gzip and deflate, returning HTTP 413 when exceeded and HTTP 400 for invalid data detected by the decoder
 - **Dangl.Data.Shared** now also produces Markdown documentation. This can be easily accessed by AI agents via the MCP server implementation in **Dangl**Docu.
